@@ -23,8 +23,14 @@
   const openGuessLabelEl = document.getElementById("open-guess-label");
   const newGameBtn = document.getElementById("new-game-btn");
   const statsBtn = document.getElementById("stats-btn");
+  const teacherLinkEl = document.getElementById("teacher-link");
   const themeBtn = document.getElementById("theme-btn");
   const themeIconEl = document.getElementById("theme-icon");
+
+  const homeworkBannerEl = document.getElementById("homework-banner");
+  const homeworkTitleEl = document.getElementById("homework-title");
+  const homeworkProgressEl = document.getElementById("homework-progress");
+  const exitHomeworkBtn = document.getElementById("exit-homework-btn");
 
   const guessModalEl = document.getElementById("guess-modal");
   const fullGuessFormEl = document.getElementById("full-guess-form");
@@ -49,6 +55,8 @@
   const resetStatsBtn = document.getElementById("reset-stats-btn");
 
   // Game State
+  let activeBank = typeof PUZZLE_BANK !== "undefined" ? PUZZLE_BANK : [];
+  let homeworkMode = null; // { title, total, solvedSet: Set }
   let currentPuzzle = null;
   let selectedCategory = "ALL";
   let guessedLetters = new Set();
@@ -154,21 +162,39 @@
 
   // Category Dropdown
   function populateCategories() {
-    const categories = [...new Set(PUZZLE_BANK.map((p) => p.category))];
+    categoryFilterEl.innerHTML = '<option value="ALL">All Categories</option>';
+    const categories = [...new Set(activeBank.map((p) => p.category))];
     categories.forEach((cat) => {
       const option = document.createElement("option");
       option.value = cat;
       option.textContent = cat;
       categoryFilterEl.appendChild(option);
     });
+    selectedCategory = "ALL";
+    categoryFilterEl.value = "ALL";
+    categoryFilterEl.classList.toggle("hidden", categories.length <= 1);
+  }
+
+  function updateHomeworkBanner() {
+    if (!homeworkMode) {
+      homeworkBannerEl.classList.add("hidden");
+      if (teacherLinkEl) teacherLinkEl.classList.remove("hidden");
+      return;
+    }
+    homeworkBannerEl.classList.remove("hidden");
+    if (teacherLinkEl) teacherLinkEl.classList.add("hidden");
+    homeworkTitleEl.textContent = homeworkMode.title || "Custom Word List";
+    homeworkProgressEl.textContent = `${homeworkMode.solvedSet.size} / ${homeworkMode.total} solved`;
   }
 
   // Puzzle Selection (avoids repeating until pool is exhausted)
   function pickNextPuzzle() {
     const pool =
       selectedCategory === "ALL"
-        ? PUZZLE_BANK
-        : PUZZLE_BANK.filter((p) => p.category === selectedCategory);
+        ? activeBank
+        : activeBank.filter((p) => p.category === selectedCategory);
+
+    if (pool.length === 0) return null;
 
     let candidates = pool.filter((p) => !usedAnswers.has(p.answer));
 
@@ -183,7 +209,9 @@
 
     const chosen = candidates[Math.floor(Math.random() * candidates.length)];
     usedAnswers.add(chosen.answer);
-    saveUsedAnswers();
+    if (!homeworkMode) {
+      saveUsedAnswers();
+    }
     return chosen;
   }
 
@@ -433,6 +461,10 @@
       if (stats.currentStreak > stats.maxStreak) {
         stats.maxStreak = stats.currentStreak;
       }
+      if (homeworkMode && currentPuzzle) {
+        homeworkMode.solvedSet.add(currentPuzzle.answer);
+        updateHomeworkBanner();
+      }
     } else {
       stats.currentStreak = 0;
     }
@@ -442,13 +474,28 @@
     updateKeyboardStates();
     updateActionButton();
 
-    resultBadgeEl.textContent = outcome === "won" ? "🎉" : "💡";
-    resultTitleEl.textContent = outcome === "won" ? "You Won!" : "Out of Guesses!";
-    resultSubtitleEl.textContent = subtitle;
+    const finishedHomework =
+      homeworkMode && outcome === "won" && homeworkMode.solvedSet.size >= homeworkMode.total;
+
+    resultBadgeEl.textContent = finishedHomework ? "🎓" : outcome === "won" ? "🎉" : "💡";
+    resultTitleEl.textContent = finishedHomework
+      ? "Homework Complete!"
+      : outcome === "won"
+        ? "You Won!"
+        : "Out of Guesses!";
+    resultSubtitleEl.textContent = finishedHomework
+      ? `You solved all ${homeworkMode.total} puzzles in this list!`
+      : subtitle;
     resultCategoryEl.textContent = currentPuzzle.category;
     resultAnswerEl.textContent = currentPuzzle.answer;
     resultWrongCountEl.textContent = `${wrongLetters.length} / ${MAX_WRONG}`;
     resultStreakEl.textContent = String(stats.currentStreak);
+    playAgainBtn.textContent = finishedHomework ? "Replay Homework" : "Play Again";
+
+    if (finishedHomework) {
+      homeworkMode.solvedSet.clear();
+      usedAnswers = new Set();
+    }
 
     showFeedback(
       outcome === "won" ? "You won the round!" : `Answer: ${currentPuzzle.answer}`,
@@ -533,6 +580,21 @@
     statsBtn.addEventListener("click", openStatsModal);
     themeBtn.addEventListener("click", toggleTheme);
 
+    if (exitHomeworkBtn) {
+      exitHomeworkBtn.addEventListener("click", async () => {
+        homeworkMode = null;
+        usedAnswers = loadUsedAnswers();
+        if (window.history && window.history.replaceState) {
+          const cleanUrl = window.location.pathname;
+          window.history.replaceState({}, "", cleanUrl);
+        }
+        await loadDefaultWordlist();
+        populateCategories();
+        updateHomeworkBanner();
+        startNewGame();
+      });
+    }
+
     fullGuessFormEl.addEventListener("submit", handleFullGuessSubmit);
     fullGuessInputEl.addEventListener("input", () => {
       if (guessModalErrorEl.textContent) {
@@ -590,10 +652,54 @@
     });
   }
 
+  async function loadDefaultWordlist() {
+    if (window.GuessItHomework) {
+      try {
+        const res = await fetch("./wordlist.csv", { cache: "no-cache" });
+        if (res.ok) {
+          const csvText = await res.text();
+          const parsed = window.GuessItHomework.parseWordListText(csvText, "General");
+          if (parsed.items && parsed.items.length > 0) {
+            activeBank = parsed.items;
+            return;
+          }
+        }
+      } catch (_) {
+        // Fallback to PUZZLE_BANK (e.g., when opened via file://)
+      }
+    }
+    activeBank = typeof PUZZLE_BANK !== "undefined" ? PUZZLE_BANK : [];
+  }
+
   // Init
-  initTheme();
-  populateCategories();
-  renderKeyboard();
-  bindEvents();
-  startNewGame();
+  async function init() {
+    initTheme();
+    renderKeyboard();
+    bindEvents();
+
+    const hwParam = window.GuessItHomework ? window.GuessItHomework.getHomeworkParamFromUrl() : null;
+    if (hwParam) {
+      const hw = await window.GuessItHomework.decodeHomeworkPayload(hwParam);
+      if (hw && hw.items.length > 0) {
+        activeBank = hw.items;
+        homeworkMode = {
+          title: hw.title,
+          total: hw.items.length,
+          solvedSet: new Set()
+        };
+        usedAnswers = new Set();
+      } else {
+        await loadDefaultWordlist();
+        showFeedback("Could not read homework link — loaded default puzzles instead.", "warning", 3500);
+      }
+    } else {
+      await loadDefaultWordlist();
+    }
+
+    populateCategories();
+    updateHomeworkBanner();
+    startNewGame();
+  }
+
+  init();
 })();

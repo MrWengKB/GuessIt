@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!-- GA-START: Google Analytics (removed from Play AAB and children's Android apps) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-LVJJ4GY9FC"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  window['ga-disable-' + (location.hostname.endsWith('mrwengkb.com') ? 'G-LVJJ4GY9FC' : 'G-LTPG53P95H')] = true;
+  gtag('config', 'G-LVJJ4GY9FC');
+</script>
+<!-- GA-END -->
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Teacher Studio — Guess It!</title>
+  <meta name="description" content="Create custom Guess It! word lists by typing or importing CSV, and generate shareable homework links and QR codes for students." />
+  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="teacher.css" />
+</head>
+<body class="teacher-body">
+  <div class="teacher-shell">
+    <header class="app-header no-print">
+      <div class="brand">
+        <h1 class="app-title">Guess It! <span class="studio-tag">Teacher Studio</span></h1>
+      </div>
+
+      <div class="header-controls">
+        <button id="theme-btn" class="icon-btn" type="button" aria-label="Toggle dark mode" title="Toggle theme">
+          <span id="theme-icon" class="btn-icon" aria-hidden="true">🌙</span>
+        </button>
+        <a class="primary-sm-btn header-action-link" href="./index.html">← Play Game</a>
+      </div>
+    </header>
+
+    <main class="teacher-main">
+      <!-- Step 1: Homework Details -->
+      <section class="card no-print">
+        <div class="card-heading">
+          <span class="step-badge">1</span>
+          <h2>Homework Details</h2>
+        </div>
+
+        <div class="form-grid">
+          <div class="field">
+            <label for="homework-title-input">Homework Title <span class="opt">(optional)</span></label>
+            <input
+              id="homework-title-input"
+              class="field-input"
+              type="text"
+              maxlength="80"
+              placeholder="e.g., Week 4 Science Vocabulary"
+            />
+          </div>
+
+          <div class="field">
+            <label for="default-category-input">Default Category <span class="opt">(used if a line has no comma)</span></label>
+            <input
+              id="default-category-input"
+              class="field-input"
+              type="text"
+              maxlength="40"
+              value="Vocabulary"
+              placeholder="e.g., Vocabulary"
+            />
+          </div>
+        </div>
+      </section>
+
+      <!-- Step 2: Word List Input & CSV Import -->
+      <section class="card no-print">
+        <div class="card-heading">
+          <span class="step-badge">2</span>
+          <h2>Build or Import Word List</h2>
+        </div>
+
+        <p class="card-desc">
+          Type or paste one entry per line as <code>Category, Word or Phrase</code> (or just type words to use the default category). You can also import a <code>.csv</code> file or paste two columns from Excel / Google Sheets.
+        </p>
+
+        <div class="toolbar">
+          <button id="download-tpl-btn" class="secondary-btn" type="button">⬇️ Download CSV Template</button>
+          <label class="secondary-btn file-btn" for="csv-file-input">📂 Import CSV File</label>
+          <input id="csv-file-input" class="sr-only" type="file" accept=".csv,text/csv,text/plain" />
+          <button id="load-sample-btn" class="secondary-btn" type="button">✨ Load Sample</button>
+          <button id="clear-list-btn" class="danger-text-btn" type="button">Clear</button>
+        </div>
+
+        <div class="import-options">
+          <label class="checkbox-label">
+            <input id="append-csv-checkbox" type="checkbox" />
+            <span>Append imported CSV to current list (instead of replacing)</span>
+          </label>
+          <a class="subtle-link" href="./wordlist.csv" download="guessit-default-wordlist.csv">Download site's full wordlist.csv</a>
+        </div>
+
+        <div id="drop-zone" class="drop-zone">
+          <label class="sr-only" for="word-list-input">Word list text editor</label>
+          <textarea
+            id="word-list-input"
+            class="wordlist-textarea"
+            rows="9"
+            spellcheck="false"
+            placeholder="Category,Word&#10;Science,PHOTOSYNTHESIS&#10;Science,SOLAR SYSTEM&#10;Books,CHARLOTTE'S WEB&#10;Characters,SPIDER-MAN"
+          ></textarea>
+          <div class="drop-hint">Tip: You can also drag and drop a <code>.csv</code> file directly onto the box above.</div>
+        </div>
+
+        <div id="validation-banner" class="validation-banner hidden" aria-live="polite"></div>
+
+        <div id="preview-section" class="preview-section hidden">
+          <div class="preview-header">
+            <h3 id="preview-heading">Preview (0 words)</h3>
+            <button id="export-current-csv-btn" class="subtle-btn" type="button">⬇️ Export as CSV</button>
+          </div>
+          <div class="preview-table-wrap">
+            <table class="preview-table">
+              <thead>
+                <tr>
+                  <th class="col-num">#</th>
+                  <th>Category</th>
+                  <th>Word / Phrase</th>
+                  <th class="col-del"><span class="sr-only">Remove</span></th>
+                </tr>
+              </thead>
+              <tbody id="preview-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Step 3: Generate Homework Link & QR Code -->
+      <section class="card share-card">
+        <div class="card-heading no-print">
+          <span class="step-badge">3</span>
+          <h2>Generate Homework Link &amp; QR Code</h2>
+        </div>
+
+        <div class="generate-row no-print">
+          <button id="generate-btn" class="primary-btn generate-btn" type="button">🔗 Generate Homework Link &amp; QR Code</button>
+          <span id="generate-note" class="generate-note">Students open the link or scan the QR code — no login required.</span>
+        </div>
+
+        <div id="share-output" class="share-output hidden">
+          <div class="share-link-panel no-print">
+            <label for="homework-url-output" class="share-label">Student Homework Link</label>
+            <div class="url-row">
+              <input id="homework-url-output" class="field-input url-input" type="text" readonly />
+              <button id="copy-link-btn" class="primary-btn" type="button">📋 Copy Link</button>
+            </div>
+            <div class="share-actions">
+              <a id="preview-student-link" class="secondary-btn header-action-link" href="#" target="_blank" rel="noopener">🚀 Preview as Student</a>
+              <button id="download-qr-btn" class="secondary-btn" type="button">⬇️ Download QR (PNG)</button>
+              <button id="print-qr-btn" class="secondary-btn" type="button">🖨️ Print QR Handout</button>
+            </div>
+            <p id="link-meta" class="link-meta"></p>
+          </div>
+
+          <div class="qr-panel">
+            <div class="print-only-header">
+              <h2 id="print-title">Guess It! Homework</h2>
+              <p id="print-subtitle">Scan the QR code with your phone or tablet to start playing.</p>
+            </div>
+            <div class="qr-frame">
+              <canvas id="qr-canvas" width="240" height="240" aria-label="Homework QR code"></canvas>
+            </div>
+            <p id="qr-caption" class="qr-caption">Scan to play Guess It!</p>
+            <p id="qr-warning" class="qr-warning hidden"></p>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="qrcode.js"></script>
+  <script src="homework.js"></script>
+  <script src="teacher.js"></script>
+</body>
+</html>

@@ -35,6 +35,11 @@
           <span class="btn-label">Stats</span>
         </button>
 
+        <a id="teacher-link" class="icon-btn header-link-btn" href="teacher.html" aria-label="Teacher Studio" title="Create custom word lists & QR codes">
+          <span class="btn-icon" aria-hidden="true">👩‍🏫</span>
+          <span class="btn-label">Teachers</span>
+        </a>
+
         <button id="theme-btn" class="icon-btn" type="button" aria-label="Toggle dark mode" title="Toggle theme">
           <span id="theme-icon" class="btn-icon" aria-hidden="true">🌙</span>
         </button>
@@ -44,6 +49,16 @@
     </header>
 
     <main class="game-main">
+      <!-- Homework Mode Banner (shown only for ?hw= links) -->
+      <section id="homework-banner" class="homework-banner hidden" aria-label="Homework assignment">
+        <div class="homework-banner-info">
+          <span class="homework-badge">📚 Homework</span>
+          <strong id="homework-title" class="homework-title">Custom Word List</strong>
+          <span id="homework-progress" class="homework-progress">0 / 0 solved</span>
+        </div>
+        <button id="exit-homework-btn" class="homework-exit-btn" type="button">Play All Puzzles</button>
+      </section>
+
       <!-- Category Banner -->
       <section class="category-section" aria-label="Puzzle category">
         <div class="category-pill">
@@ -178,6 +193,7 @@
   </div>
 
   <script src="data.js"></script>
+  <script src="homework.js"></script>
   <script src="script.js"></script>
 </body>
 </html>
