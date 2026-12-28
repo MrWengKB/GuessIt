@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!-- GA-START: Google Analytics (removed from Play AAB and children's Android apps) -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-LVJJ4GY9FC"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  window['ga-disable-' + (location.hostname.endsWith('mrwengkb.com') ? 'G-LVJJ4GY9FC' : 'G-LTPG53P95H')] = true;
+  gtag('config', 'G-LVJJ4GY9FC');
+</script>
+<!-- GA-END -->
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Guess It! — Family Word &amp; Phrase Game</title>
+  <meta name="description" content="A clean, family-friendly word and phrase guessing game with categories, 10 wrong-guess tiles, and penalty-free full-answer guessing." />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="app-header">
+      <div class="brand">
+        <h1 class="app-title">Guess It!</h1>
+      </div>
+
+      <div class="header-controls">
+        <label class="sr-only" for="category-filter">Filter by category</label>
+        <select id="category-filter" class="header-select" aria-label="Filter by category">
+          <option value="ALL">All Categories</option>
+        </select>
+
+        <button id="stats-btn" class="icon-btn" type="button" aria-label="View statistics" title="Statistics">
+          <span class="btn-icon" aria-hidden="true">📊</span>
+          <span class="btn-label">Stats</span>
+        </button>
+
+        <button id="theme-btn" class="icon-btn" type="button" aria-label="Toggle dark mode" title="Toggle theme">
+          <span id="theme-icon" class="btn-icon" aria-hidden="true">🌙</span>
+        </button>
+
+        <button id="new-game-btn" class="primary-sm-btn" type="button">New Game</button>
+      </div>
+    </header>
+
+    <main class="game-main">
+      <!-- Category Banner -->
+      <section class="category-section" aria-label="Puzzle category">
+        <div class="category-pill">
+          <span class="category-prefix">Category</span>
+          <span id="category-name" class="category-value">—</span>
+        </div>
+      </section>
+
+      <!-- 10 Wrong-Guess Tiles -->
+      <section class="strikes-section" aria-label="Wrong letter guesses">
+        <div class="strikes-meta">
+          <span id="wrong-count-label" class="strikes-label">Wrong Guesses: 0 / 10</span>
+          <span id="remaining-label" class="remaining-label">10 chances left</span>
+        </div>
+        <div id="wrong-tiles" class="wrong-tiles" role="list" aria-label="10 wrong guess slots"></div>
+      </section>
+
+      <!-- Word / Phrase Board -->
+      <section class="board-section" aria-label="Hidden word or phrase">
+        <div id="word-board" class="word-board" aria-live="polite"></div>
+      </section>
+
+      <!-- Fixed-Height Feedback Bar -->
+      <div class="feedback-wrapper" aria-live="polite" aria-atomic="true">
+        <div id="feedback-bar" class="feedback-bar"></div>
+      </div>
+
+      <!-- Action Row -->
+      <section class="action-section">
+        <button id="open-guess-btn" class="guess-answer-btn" type="button">
+          <span aria-hidden="true">💡</span>
+          <span id="open-guess-label">Guess the Answer</span>
+        </button>
+      </section>
+
+      <!-- On-Screen QWERTY Keyboard -->
+      <section class="keyboard-section" aria-label="On-screen letter keyboard">
+        <div id="keyboard" class="keyboard"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Full-Phrase Guess Modal -->
+  <div id="guess-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="guess-modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="guess-modal-title">Guess the Answer</h2>
+        <button class="modal-close" type="button" data-close-modal="guess-modal" aria-label="Close modal">✕</button>
+      </div>
+      <p class="modal-hint">No penalty for wrong guesses! Type the full word or phrase below.</p>
+      <form id="full-guess-form" autocomplete="off">
+        <label class="sr-only" for="full-guess-input">Full word or phrase</label>
+        <input
+          id="full-guess-input"
+          class="text-input"
+          type="text"
+          placeholder="Type your guess..."
+          spellcheck="false"
+          autocomplete="off"
+        />
+        <div id="guess-modal-error" class="modal-inline-msg" aria-live="polite"></div>
+        <div class="modal-actions">
+          <button class="secondary-btn" type="button" data-close-modal="guess-modal">Cancel</button>
+          <button class="primary-btn" type="submit">Submit Guess</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- End-of-Round Result Modal -->
+  <div id="result-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="result-title">
+    <div class="modal-card result-card">
+      <div id="result-badge" class="result-badge" aria-hidden="true">🎉</div>
+      <h2 id="result-title" class="result-title">You Won!</h2>
+      <p id="result-subtitle" class="result-subtitle"></p>
+
+      <div class="result-answer-box">
+        <span id="result-category" class="result-category"></span>
+        <div id="result-answer" class="result-answer"></div>
+      </div>
+
+      <div class="result-stats-row">
+        <div class="mini-stat">
+          <span class="mini-stat-label">Wrong Guesses</span>
+          <strong id="result-wrong-count" class="mini-stat-value">0 / 10</strong>
+        </div>
+        <div class="mini-stat">
+          <span class="mini-stat-label">Current Streak</span>
+          <strong id="result-streak" class="mini-stat-value">0</strong>
+        </div>
+      </div>
+
+      <div class="modal-actions result-actions">
+        <button class="secondary-btn" type="button" data-close-modal="result-modal">View Board</button>
+        <button id="play-again-btn" class="primary-btn" type="button">Play Again</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Stats Modal -->
+  <div id="stats-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="stats-modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="stats-modal-title">Your Statistics</h2>
+        <button class="modal-close" type="button" data-close-modal="stats-modal" aria-label="Close statistics">✕</button>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-tile">
+          <strong id="stat-played">0</strong>
+          <span>Played</span>
+        </div>
+        <div class="stat-tile">
+          <strong id="stat-win-pct">0%</strong>
+          <span>Win Rate</span>
+        </div>
+        <div class="stat-tile">
+          <strong id="stat-current-streak">0</strong>
+          <span>Streak</span>
+        </div>
+        <div class="stat-tile">
+          <strong id="stat-max-streak">0</strong>
+          <span>Best Streak</span>
+        </div>
+      </div>
+
+      <div class="modal-actions stats-actions">
+        <button id="reset-stats-btn" class="danger-text-btn" type="button">Reset Stats</button>
+        <button class="primary-btn" type="button" data-close-modal="stats-modal">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="data.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>
